@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Flowcharts - Opulence in Bloom</title>
+    <!-- Load Mermaid -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>
+        mermaid.initialize({ 
+            startOnLoad: true, 
+            theme: 'default',
+            sequence: { useMaxWidth: true },
+            flowchart: { useMaxWidth: true, htmlLabels: true }
+        });
+    </script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f9f9f9;
+        }
+        h1 {
+            text-align: center;
+            color: #b91c1c;
+            border-bottom: 2px solid #b91c1c;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #450a0a;
+            margin-top: 40px;
+        }
+        .flowchart-container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 40px;
+            overflow-x: auto;
+            text-align: center;
+        }
+        .mermaid {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+        p.desc {
+            color: #666;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Opulence in Bloom - System Flowcharts</h1>
+
+    <h2>1. High-Level Architecture (MVC)</h2>
+    <p class="desc">This flowchart demonstrates the overall Model-View-Controller architecture of the application and how different components interact.</p>
+    <div class="flowchart-container">
+        <div class="mermaid">
+            graph TD
+                Client["Client / Browser"]
+                
+                subgraph "Opulence in Bloom (PHP Application)"
+                    Index["index.php (Entry Point)"]
+                    Router["App\Core\Router"]
+                    
+                    subgraph "Controllers (Business Logic)"
+                        AuthC[AuthController]
+                        FlowerC[FlowerController]
+                    end
+                    
+                    subgraph "Models (Data Access)"
+                        UserM[UserModel]
+                        FlowerM[FlowerModel]
+                    end
+                    
+                    subgraph "Views (Presentation)"
+                        AuthV["Auth Views<br>login, register"]
+                        FlowerV["Flower Views<br>records, add, edit, delete"]
+                        LayoutV["Layout Views<br>header, footer, home"]
+                    end
+                    
+                    DB[("MySQL Database<br>flower_gallery")]
+                end
+                
+                Client -->|HTTP Request| Index
+                Index -->|Initializes| Router
+                Router -->|Dispatches Route| AuthC
+                Router -->|Dispatches Route| FlowerC
+                
+                AuthC -->|Interacts with| UserM
+                FlowerC -->|Interacts with| FlowerM
+                
+                UserM -->|Queries| DB
+                FlowerM -->|Queries| DB
+                
+                AuthC -->|Passes Data & Renders| AuthV
+                FlowerC -->|Passes Data & Renders| FlowerV
+                FlowerC -->|Passes Data & Renders| LayoutV
+                AuthC -->|Passes Data & Renders| LayoutV
+                
+                AuthV -->|HTML Response| Client
+                FlowerV -->|HTML Response| Client
+                LayoutV -->|HTML Response| Client
+                
+                classDef default fill:#f9f9f9,stroke:#333,stroke-width:2px;
+                classDef entry fill:#fecaca,stroke:#b91c1c;
+                classDef core fill:#fed7aa,stroke:#ea580c;
+                classDef ctrl fill:#bbf7d0,stroke:#16a34a;
+                classDef mod fill:#bfdbfe,stroke:#2563eb;
+                classDef view fill:#e9d5ff,stroke:#9333ea;
+                classDef db fill:#fde047,stroke:#ca8a04;
+                
+                class Index entry;
+                class Router core;
+                class AuthC,FlowerC ctrl;
+                class UserM,FlowerM mod;
+                class AuthV,FlowerV,LayoutV view;
+                class DB db;
+        </div>
+    </div>
+
+    <h2>2. Typical Request Lifecycle (e.g., Viewing Flower Records)</h2>
+    <p class="desc">This sequence diagram details the step-by-step process of a typical user request flowing through the system.</p>
+    <div class="flowchart-container">
+        <div class="mermaid">
+            sequenceDiagram
+                actor User
+                participant Browser
+                participant Index as index.php
+                participant Router as Core\Router
+                participant Controller as FlowerController
+                participant Model as FlowerModel
+                participant DB as Database
+                participant View as Views (records.php)
+                
+                User->>Browser: Clicks "Flower Records"
+                Browser->>Index: GET /index.php?page=records
+                Index->>Index: Initializes Autoloader & Session
+                Index->>Router: dispatch('records')
+                Router->>Controller: Instantiates & calls index()
+                Controller->>Model: Instantiates & calls getAll()
+                Model->>DB: execute("SELECT * FROM flowers")
+                DB-->>Model: Returns ResultSet
+                Model-->>Controller: Returns Array of Flowers
+                Controller->>View: render('flowers/records', data)
+                View->>View: Injects data into HTML template
+                View-->>Controller: Returns compiled HTML
+                Controller-->>Index: Outputs HTML
+                Index-->>Browser: HTTP 200 OK (HTML Document)
+                Browser-->>User: Displays Flower Records Page
+        </div>
+    </div>
+
+    <h2>3. Authentication Flow</h2>
+    <p class="desc">This flowchart shows the logic for verifying if a user is logged in or attempting to log in.</p>
+    <div class="flowchart-container">
+        <div class="mermaid">
+            flowchart TD
+                Start((Start Request)) --> CheckAuth{"Is route protected?"}
+                
+                CheckAuth -->|Yes| SessionCheck{"Has valid Session?"}
+                CheckAuth -->|No| ProcessReq[Process Request Normally]
+                
+                SessionCheck -->|No| RedirectLogin[Redirect to Login Page]
+                SessionCheck -->|Yes| CheckAdmin{"Requires Admin?"}
+                
+                CheckAdmin -->|No| ProcessReq
+                CheckAdmin -->|Yes| AdminCheck{"Is role == 'admin'?"}
+                
+                AdminCheck -->|Yes| ProcessReq
+                AdminCheck -->|No| ShowError[Show 403 Forbidden]
+                
+                RedirectLogin --> SubmitLogin[User Submits Credentials]
+                SubmitLogin --> AuthCtrl["AuthController::login()"]
+                AuthCtrl --> UserMod["UserModel::findByEmail()"]
+                UserMod --> DB[(Database)]
+                DB --> AuthCtrl
+                
+                AuthCtrl --> VerifyPass{"Password Match?"}
+                VerifyPass -->|Yes| SetSession[Set $_SESSION variables]
+                VerifyPass -->|No| LoginError[Show Error Message]
+                
+                SetSession --> RedirectHome[Redirect to Dashboard/Home]
+                
+                classDef default fill:#f9f9f9,stroke:#333,stroke-width:2px;
+                classDef decision fill:#fef08a,stroke:#a16207;
+                classDef action fill:#bae6fd,stroke:#0284c7;
+                classDef error fill:#fecaca,stroke:#b91c1c;
+                
+                class CheckAuth,SessionCheck,CheckAdmin,AdminCheck,VerifyPass decision;
+                class ProcessReq,SetSession action;
+                class RedirectLogin,ShowError,LoginError error;
+        </div>
+    </div>
+
+</body>
+</html>
